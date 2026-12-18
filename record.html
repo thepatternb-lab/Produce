@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PRODUCE — Booth</title>
+<link rel="icon" href="icon.png">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#0d0d10; color:#eee; font-family:'Helvetica Neue',Arial,sans-serif; min-height:100vh; }
+  a { color:#c8f04a; text-decoration:none; }
+  header { padding:18px 20px 10px; display:flex; align-items:baseline; gap:14px; }
+  header h1 { font-size:22px; letter-spacing:5px; font-weight:800; }
+  header h1 span { color:#c8f04a; }
+  header .sub { color:#888; font-size:12px; letter-spacing:1px; }
+  header nav { margin-left:auto; font-size:12px; letter-spacing:1px; }
+  main { max-width:900px; margin:0 auto; padding:6px 20px 60px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  h2 { font-size:11px; letter-spacing:3px; color:#999; margin:20px 0 8px; text-transform:uppercase; }
+  .tpls { display:flex; gap:6px; flex-wrap:wrap; }
+  .tpl { border:1px solid #2a2a32; background:#15161a; color:#bbb; border-radius:8px; padding:8px 12px; font-size:12px; letter-spacing:.5px; cursor:pointer; }
+  .tpl.sel { border-color:#c8f04a; color:#c8f04a; background:#1b1e14; }
+  .tpl small { display:block; color:#666; font-size:10px; margin-top:2px; }
+  .tpl.sel small { color:#97a85e; }
+  .beat { border:2px dashed #3a3a42; border-radius:12px; padding:16px; text-align:center; color:#999; font-size:13px; cursor:pointer; }
+  .beat:hover { border-color:#c8f04a; }
+  .beatcard { display:none; align-items:center; gap:10px; background:#15161a; border:1px solid #2a2a32; border-radius:12px; padding:10px 14px; font-size:13px; }
+  .beatcard button { background:none; border:1px solid #444; color:#ccc; border-radius:8px; width:34px; height:34px; cursor:pointer; font-size:13px; }
+  .beatcard .x { margin-left:auto; border:none; color:#777; }
+  .stage { display:flex; align-items:center; gap:24px; margin:22px 0; flex-wrap:wrap; }
+  .timer { font-size:30px; font-weight:700; font-variant-numeric:tabular-nums; min-width:86px; }
+  .rec { width:88px; height:88px; border-radius:50%; border:2px solid #555; background:none; color:#eee; font-size:30px; cursor:pointer; position:relative; }
+  .rec.on { background:#c8f04a; color:#0d0d10; border-color:#c8f04a; }
+  .rec.on::after { content:''; position:absolute; inset:-8px; border-radius:50%; border:2px solid #c8f04a; opacity:.4; animation:ping 1.4s infinite; }
+  @keyframes ping { 0%{transform:scale(.9);opacity:.5} 100%{transform:scale(1.15);opacity:0} }
+  .mode { display:flex; border:1px solid #2a2a32; border-radius:10px; overflow:hidden; }
+  .mode button { background:none; border:none; color:#888; padding:10px 14px; font-size:12px; letter-spacing:1px; cursor:pointer; }
+  .mode button.sel { background:#c8f04a; color:#0d0d10; font-weight:700; }
+  .hint { color:#666; font-size:11px; max-width:280px; line-height:1.5; }
+  .lanes { border:1px solid #2a2a32; border-radius:12px; overflow:hidden; margin-top:8px; }
+  .lane { display:flex; align-items:center; gap:10px; padding:10px 14px; border-top:1px solid #222; font-size:13px; background:#121317; }
+  .lane.muted { opacity:.4; }
+  .lane .role { font-weight:700; min-width:64px; }
+  .lane .meta { color:#777; font-size:11px; flex:1; }
+  .lane button { background:none; border:1px solid #333; color:#aaa; border-radius:8px; width:32px; height:32px; cursor:pointer; }
+  .master { display:flex; align-items:center; gap:12px; margin-top:16px; background:#15161a; border:1px solid #2a2a32; border-radius:12px; padding:12px 14px; }
+  .master .play { width:48px; height:48px; border-radius:50%; background:#eee; color:#0d0d10; border:none; font-size:16px; cursor:pointer; }
+  .master .info { flex:1; font-size:13px; }
+  .master .info small { color:#777; display:block; font-size:11px; margin-top:2px; }
+  a.dl, .ghost { padding:11px 16px; border-radius:10px; font-weight:700; font-size:12px; letter-spacing:1px; }
+  a.dl { background:#c8f04a; color:#0d0d10; }
+  .ghost { border:1px solid #444; color:#aaa; cursor:pointer; background:none; }
+  .status { text-align:center; color:#aaa; font-size:13px; margin-top:12px; min-height:18px; }
+  #rotate { display:none; position:fixed; inset:0; background:#0d0d10; z-index:50; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:30px; }
+  #rotate .ph { font-size:64px; animation:rot 1.6s ease-in-out infinite; }
+  @keyframes rot { 0%,20%{transform:rotate(0)} 60%,100%{transform:rotate(90deg)} }
+  @media (max-width: 720px) and (orientation: portrait) { #rotate { display:flex; } main, header { display:none; } }
+</style>
+</head>
+<body>
+<div id="rotate"><img src="icon.png" style="width:72px;height:72px;border-radius:16px" alt="PRODUCE"><div class="ph" style="font-size:40px">📱</div><div><b>Rotate your phone.</b><br><span style="color:#888">The booth is landscape — faders and lanes need the wide.</span></div></div>
+<header>
+  <img src="icon.png" alt="" style="width:40px;height:40px;border-radius:9px;display:block">  <h1 style="margin-left:2px">PRO<span>DUCE</span></h1><span class="sub">BOOTH</span>
+  <nav><a href="index.html">← MASTER</a></nav>
+</header>
+<main>
+  <h2>Sound template</h2>
+  <div class="tpls" id="tpls"></div>
+
+  <h2>Beat or backing stems</h2>
+  <div class="beat" id="beatDrop">Drop your beat here — WAV / MP3 (up to 8 stems)</div>
+  <div class="beatcard" id="beatCard">
+    <button id="beatPlay">▶</button>
+    <span id="beatName"></span>
+    <button class="x" id="beatRemove">✕</button>
+  </div>
+  <input type="file" id="beatFile" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.flac,.webm" multiple hidden>
+
+  <div class="stage">
+    <div class="timer" id="timer">0:00</div>
+    <button class="rec" id="rec">●</button>
+    <div>
+      <div class="mode" id="mode">
+        <button data-m="hp" class="sel">🎧 HEADPHONES</button>
+        <button data-m="sp">🔊 SPEAKER</button>
+      </div>
+      <div style="margin-top:8px" class="row" id="nextRoleWrap" hidden>
+        <span style="color:#666;font-size:11px">NEXT LAYER:</span>
+        <button class="ghost" id="roleAdlib" style="padding:7px 12px">AD-LIB</button>
+        <button class="ghost" id="roleBackup" style="padding:7px 12px">BACKUP</button>
+      </div>
+    </div>
+    <div class="hint" id="hint">Use wired earbuds if you can — Bluetooth delays your voice. Speaker mode plays the beat quiet and cancels the bleed out of your take.</div>
+  </div>
+
+  <h2>Layers <span id="laneCount" style="color:#666"></span></h2>
+  <div class="lanes" id="lanes"></div>
+
+  <div class="master" id="master" style="display:none">
+    <button class="play" id="mixPlay">▶</button>
+    <div class="info"><span id="mixTitle">Your song</span><small id="mixSub"></small></div>
+    <a class="dl" id="mixDl" download="produce-song.wav">DOWNLOAD WAV</a>
+  </div>
+  <div class="status" id="status"></div>
+</main>
+<script>
+'use strict';
+/* ===== ported from Sprouts lib/templates.ts ===== */
+const NEUTRAL_LEVELS={warmth:1,brightness:1,punch:1,space:1};
+const voice=v=>({hpf:80,deessDb:-3,deessFreq:6800,comp:{thresholdDb:-18,ratio:3,attack:.008,release:.18},makeupDb:4,saturation:.15,reverb:{mix:.12,decay:1.4,predelay:.02},presenceDb:0,...v});
+const bus=b=>({trimDb:0,hpf:30,lpf:18000,compRatio:2,compThresholdDb:-20,...b});
+const TEMPLATES=[
+{id:'melodic-rap',name:'Melodic Rap',short:'Glossy, tight lows, airy top',voice:voice({hpf:90,eq:[{type:'lowshelf',freq:200,gainDb:-2,q:.7},{type:'peaking',freq:900,gainDb:-1.5,q:1.1},{type:'peaking',freq:3200,gainDb:2.5,q:.9},{type:'highshelf',freq:9500,gainDb:4,q:.7}],deessDb:-4,comp:{thresholdDb:-20,ratio:4,attack:.006,release:.14},makeupDb:5.5,saturation:.22,reverb:{mix:.14,decay:1.1,predelay:.03},presenceDb:1.5}),beat:bus({trimDb:-3,hpf:28,compRatio:2.5,compThresholdDb:-18}),bass:bus({trimDb:-2,hpf:25,lpf:250,compRatio:3,compThresholdDb:-16}),master:{glueThresholdDb:-14,glueRatio:2,limiterThresholdDb:-4,ceilingDb:-1}},
+{id:'rnb-smooth',name:'R&B Smooth',short:'Warm, silky, long tail',voice:voice({hpf:75,eq:[{type:'lowshelf',freq:180,gainDb:1.5,q:.7},{type:'peaking',freq:500,gainDb:-1,q:1.4},{type:'peaking',freq:2800,gainDb:1.5,q:1},{type:'highshelf',freq:11000,gainDb:3,q:.7}],deessDb:-3.5,deessFreq:7200,comp:{thresholdDb:-19,ratio:2.5,attack:.015,release:.25},makeupDb:4.5,saturation:.12,reverb:{mix:.2,decay:2.2,predelay:.045},presenceDb:1}),beat:bus({trimDb:-4,hpf:30,compRatio:2}),bass:bus({trimDb:-2.5,hpf:25,lpf:220,compRatio:2.5}),master:{glueThresholdDb:-15,glueRatio:1.8,limiterThresholdDb:-4.5,ceilingDb:-1}},
+{id:'raw-acoustic',name:'Raw Acoustic',short:'Barely touched, honest',voice:voice({hpf:65,eq:[{type:'peaking',freq:350,gainDb:-1.5,q:1.2},{type:'peaking',freq:5000,gainDb:1,q:.8},{type:'highshelf',freq:12000,gainDb:1.5,q:.7}],deessDb:-2,comp:{thresholdDb:-16,ratio:2,attack:.02,release:.3},makeupDb:3,saturation:.05,reverb:{mix:.1,decay:1.8,predelay:.02}}),beat:bus({trimDb:-2,hpf:40,compRatio:1.5,compThresholdDb:-22}),bass:bus({trimDb:-3,hpf:30,lpf:300,compRatio:2}),master:{glueThresholdDb:-16,glueRatio:1.5,limiterThresholdDb:-5,ceilingDb:-1.5}},
+{id:'lofi',name:'Lo-Fi Bedroom',short:'Rolled top, tape glue',voice:voice({hpf:110,eq:[{type:'lowshelf',freq:250,gainDb:2,q:.7},{type:'peaking',freq:1200,gainDb:2,q:.8},{type:'highshelf',freq:6500,gainDb:-6,q:.7}],deessDb:-5,deessFreq:6000,comp:{thresholdDb:-22,ratio:5,attack:.004,release:.2},makeupDb:7,saturation:.45,reverb:{mix:.16,decay:1.5,predelay:.015}}),beat:bus({trimDb:-2,hpf:60,lpf:8000,compRatio:3,compThresholdDb:-20}),bass:bus({trimDb:-2,hpf:30,lpf:200,compRatio:3}),master:{glueThresholdDb:-13,glueRatio:2.5,limiterThresholdDb:-4,ceilingDb:-1.2}},
+{id:'drill',name:'Drill',short:'Aggressive, dry, in-your-face',voice:voice({hpf:100,eq:[{type:'lowshelf',freq:160,gainDb:-3,q:.7},{type:'peaking',freq:2400,gainDb:3,q:1},{type:'highshelf',freq:8000,gainDb:3.5,q:.7}],deessDb:-4.5,comp:{thresholdDb:-22,ratio:6,attack:.003,release:.09},makeupDb:7,saturation:.3,reverb:{mix:.06,decay:.8,predelay:.01},presenceDb:2}),beat:bus({trimDb:-2.5,hpf:28,compRatio:3,compThresholdDb:-16}),bass:bus({trimDb:-1.5,hpf:25,lpf:180,compRatio:4,compThresholdDb:-14}),master:{glueThresholdDb:-12,glueRatio:2.5,limiterThresholdDb:-3.5,ceilingDb:-.8}},
+{id:'pop-shine',name:'Pop Shine',short:'Polished, bright, radio',voice:voice({hpf:85,eq:[{type:'lowshelf',freq:220,gainDb:-1,q:.7},{type:'peaking',freq:1000,gainDb:-1,q:1},{type:'peaking',freq:4000,gainDb:2,q:.8},{type:'highshelf',freq:10500,gainDb:5,q:.7}],deessDb:-5,deessFreq:7500,comp:{thresholdDb:-19,ratio:3.5,attack:.01,release:.16},makeupDb:5,saturation:.1,reverb:{mix:.13,decay:1.6,predelay:.04},presenceDb:2}),beat:bus({trimDb:-3,hpf:30,compRatio:2.5,compThresholdDb:-18}),bass:bus({trimDb:-2.5,hpf:25,lpf:240,compRatio:3}),master:{glueThresholdDb:-14,glueRatio:2,limiterThresholdDb:-3.5,ceilingDb:-.8}},
+];
+const getTemplate=id=>TEMPLATES.find(t=>t.id===id)||TEMPLATES[0];
+const guessRole=f=>{f=f.toLowerCase();if(/vox|vocal|voice|lead|adlib|ad-lib|hook|verse|singer/.test(f))return'voice';if(/bass|808|sub|low/.test(f))return'bass';return'beat';};
+
+/* ===== ported from Sprouts lib/audio/wav.ts ===== */
+function audioBufferToWav(buffer){const numCh=Math.min(2,buffer.numberOfChannels),sr=buffer.sampleRate,len=buffer.length,ba=numCh*2,ds=len*ba,out=new ArrayBuffer(44+ds),v=new DataView(out);const ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};ws(0,'RIFF');v.setUint32(4,36+ds,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,numCh,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ba,true);v.setUint16(32,ba,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,ds,true);const ch=[];for(let c=0;c<numCh;c++)ch.push(buffer.getChannelData(c));let o=44;for(let i=0;i<len;i++)for(let c=0;c<numCh;c++){const s=Math.max(-1,Math.min(1,ch[c][i]));v.setInt16(o,Math.round(s*0x7fff),true);o+=2;}return new Blob([out],{type:'audio/wav'});}
+const fmtDur=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+
+/* ===== ported from Sprouts lib/audio/render.ts ===== */
+const db=x=>20*Math.log10(Math.max(x,1e-8)), fromDb=v=>Math.pow(10,v/20);
+function analyzeBuffer(buf){const ch=buf.getChannelData(0),sr=buf.sampleRate;let peak=0,sumSq=0,lp=0,hp=0,lpP=0,hpI=0,lowSq=0,sibSq=0;const aL=Math.exp(-2*Math.PI*120/sr),aH=Math.exp(-2*Math.PI*5000/sr),step=Math.max(1,Math.floor(sr/16000));let count=0;for(let i=0;i<ch.length;i+=step){const x=ch[i],ax=Math.abs(x);if(ax>peak)peak=ax;sumSq+=x*x;lp=aL*lpP+(1-aL)*x;lpP=lp;lowSq+=lp*lp;hp=aH*(hp+x-hpI);hpI=x;sibSq+=hp*hp;count++;}const rms=Math.sqrt(sumSq/Math.max(1,count)),lowRms=Math.sqrt(lowSq/Math.max(1,count)),sibRms=Math.sqrt(sibSq/Math.max(1,count));return{peakDb:db(peak),rmsDb:db(rms),lowRatio:Math.min(1,(lowRms*lowRms)/Math.max(1e-10,sumSq/count)),sibRatio:Math.min(1,(sibRms*sibRms)/Math.max(1e-10,sumSq/count)),duration:buf.duration};}
+function makeImpulse(ctx,decay){const len=Math.max(1,Math.floor(ctx.sampleRate*decay)),buf=ctx.createBuffer(2,len,ctx.sampleRate);for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);}return buf;}
+function satCurve(amount){const n=1024,c=new Float32Array(n),k=1+amount*8;for(let i=0;i<n;i++){const x=(i/(n-1))*2-1;c[i]=Math.tanh(k*x)/Math.tanh(k);}return c;}
+function buildVoiceChain(ctx,input,v,a){const stage=ctx.createGain();stage.gain.value=Math.min(4,Math.max(.25,fromDb(-18-a.rmsDb)));input.connect(stage);const hpf=ctx.createBiquadFilter();hpf.type='highpass';hpf.frequency.value=a.lowRatio>.35?Math.min(160,v.hpf*1.4):v.hpf;stage.connect(hpf);let n=hpf;for(const b of v.eq){const f=ctx.createBiquadFilter();f.type=b.type;f.frequency.value=b.freq;f.gain.value=b.gainDb;f.Q.value=b.q;n.connect(f);n=f;}if(v.deessDb<0){const ds=ctx.createBiquadFilter();ds.type='peaking';ds.frequency.value=v.deessFreq;ds.Q.value=2.2;ds.gain.value=v.deessDb*Math.min(1.6,.6+a.sibRatio*6);n.connect(ds);n=ds;}const comp=ctx.createDynamicsCompressor();comp.threshold.value=v.comp.thresholdDb;comp.ratio.value=v.comp.ratio;comp.attack.value=v.comp.attack;comp.release.value=v.comp.release;comp.knee.value=12;n.connect(comp);const makeup=ctx.createGain();makeup.gain.value=fromDb(v.makeupDb);comp.connect(makeup);let out=makeup;if(v.saturation>.02){const sh=ctx.createWaveShaper();sh.curve=satCurve(v.saturation);sh.oversample='2x';makeup.connect(sh);out=sh;}if(v.presenceDb!==0){const air=ctx.createBiquadFilter();air.type='highshelf';air.frequency.value=12000;air.gain.value=v.presenceDb;out.connect(air);out=air;}if(v.reverb.mix>.01){const dry=ctx.createGain();dry.gain.value=1-v.reverb.mix*.5;out.connect(dry);const wet=ctx.createGain();wet.gain.value=v.reverb.mix;const conv=ctx.createConvolver();conv.buffer=makeImpulse(ctx,v.reverb.decay);out.connect(conv);conv.connect(wet);const m=ctx.createGain();dry.connect(m);wet.connect(m);out=m;}return out;}
+function buildBusChain(ctx,input,bus,a){const stage=ctx.createGain();stage.gain.value=Math.min(3,Math.max(.2,fromDb(-16+bus.trimDb-a.rmsDb)));input.connect(stage);let n=stage;if(bus.hpf>20){const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=bus.hpf;n.connect(f);n=f;}if(bus.lpf<19000){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=bus.lpf;n.connect(f);n=f;}const comp=ctx.createDynamicsCompressor();comp.threshold.value=bus.compThresholdDb;comp.ratio.value=bus.compRatio;comp.attack.value=.012;comp.release.value=.2;comp.knee.value=8;n.connect(comp);return comp;}
+function finishMaster(ctx,node,t){const glue=ctx.createDynamicsCompressor();glue.threshold.value=t.master.glueThresholdDb;glue.ratio.value=t.master.glueRatio;glue.attack.value=.02;glue.release.value=.25;glue.knee.value=10;node.connect(glue);const lim=ctx.createDynamicsCompressor();lim.threshold.value=t.master.limiterThresholdDb;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.08;lim.knee.value=0;glue.connect(lim);lim.connect(ctx.destination);}
+function normalizeTo(buf,ceilingDb){let peak=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>peak)peak=a;}}const target=fromDb(ceilingDb);if(peak>target||peak<target*.5){const g=target/Math.max(peak,1e-6);for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=g;}}}
+let decodeCtx=null;
+async function decodeBlob(blob){if(!decodeCtx||decodeCtx.state==='closed')decodeCtx=new(window.AudioContext||window.webkitAudioContext)();const ab=await blob.arrayBuffer();return decodeCtx.decodeAudioData(ab);}
+function cancelBleed(take,backing){const sr=take.sampleRate,t=take.getChannelData(0),b=backing.getChannelData(0),bStep=backing.sampleRate/sr;const out=new AudioBuffer({length:take.length,numberOfChannels:1,sampleRate:sr});const o=out.getChannelData(0);o.set(t);const win=Math.max(16,Math.floor(sr*.001)),maxLag=Math.floor(sr*.06),probeLen=Math.min(t.length,Math.floor(sr*2));const env=s=>{const n=Math.floor(probeLen/win),e=new Float32Array(n);for(let w=0;w<n;w++){let sum=0;const st=w*win;for(let i=st;i<st+win;i+=4)sum+=s[i]*s[i];e[w]=Math.sqrt(sum/(win/4));}return e;};const tEnv=env(t);const bR=new Float32Array(Math.floor(b.length/bStep));for(let i=0;i<bR.length;i++)bR[i]=b[Math.floor(i*bStep)];const bEnv=env(bR);const maxLagW=Math.floor(maxLag/win);let bestLagW=0,bestCorr=-Infinity;for(let lag=0;lag<maxLagW;lag++){let corr=0;const lim=Math.min(tEnv.length,bEnv.length+lag);for(let w=lag;w<lim;w++)corr+=tEnv[w]*bEnv[w-lag];if(corr>bestCorr){bestCorr=corr;bestLagW=lag;}}const bestLag=bestLagW*win;if(bestCorr<=1e-8)return out;let num=0,den=0;for(let i=bestLag;i<t.length;i+=4){const bi=Math.floor((i-bestLag)*bStep);if(bi>=b.length)break;num+=t[i]*b[bi];den+=b[bi]*b[bi];}const bg=den>1e-9?Math.min(1,num/den):0,k=bg*.85;for(let i=bestLag;i<o.length;i++){const bi=Math.floor((i-bestLag)*bStep);if(bi>=b.length)break;o[i]-=b[bi]*k;}return out;}
+function makeDouble(source,opts){const sr=source.sampleRate,ratio=Math.pow(2,opts.cents/1200),dS=Math.floor(opts.delayMs/1000*sr),outLen=source.length+dS+Math.floor(sr*.05);const out=new AudioBuffer({length:outLen,numberOfChannels:1,sampleRate:sr}),d=out.getChannelData(0),s=source.getChannelData(0);for(let i=0;i<outLen;i++){const p=(i-dS)*ratio;if(p<0||p>=s.length-1)continue;const i0=Math.floor(p),fr=p-i0;d[i]=s[i0]*(1-fr)+s[i0+1]*fr;}const fade=Math.min(Math.floor(sr*.008),outLen);for(let i=0;i<fade;i++)d[outLen-1-i]*=i/fade;return out;}
+function layerDefaults(role,roleIndex){if(role==='lead')return{pan:0,gain:1};if(role==='double'){const side=roleIndex%2===0?1:-1,spread=roleIndex<2?.6:.85;return{pan:side*spread,gain:Math.max(.55,.8-Math.floor(roleIndex/2)*.1)};}if(role==='backup'){const side=roleIndex%2===0?-1:1;return{pan:side*.5,gain:.7};}const side=roleIndex%2===0?-1:1;return{pan:side*.75,gain:.6};}
+function sidechainDuck(target,vocal,amount){if(amount<=.01)return;const sr=target.sampleRate,v=vocal.getChannelData(0),vSr=vocal.sampleRate,len=Math.min(target.length,Math.floor(v.length/vSr*sr));const hop=Math.max(64,Math.floor(sr*.005)),vStep=vSr/sr,nWin=Math.ceil(len/hop),env=new Float32Array(nWin);let envPeak=0;for(let w=0;w<nWin;w++){const st=Math.floor(w*hop*vStep),en=Math.min(v.length,st+Math.floor(hop*vStep));let sum=0;for(let i=st;i<en;i+=4)sum+=v[i]*v[i];const rms=Math.sqrt(sum/Math.max(1,(en-st)/4));env[w]=rms;if(rms>envPeak)envPeak=rms;}if(envPeak<1e-5)return;const atk=1-Math.exp(-hop/(sr*.004)),rel=1-Math.exp(-hop/(sr*.25));let g=1;const curve=new Float32Array(nWin);for(let w=0;w<nWin;w++){const duck=Math.min(1,env[w]/(envPeak*.5)),tg=1-amount*duck,k=tg<g?atk:rel;g+=(tg-g)*k;curve[w]=g;}for(let c=0;c<target.numberOfChannels;c++){const d=target.getChannelData(c);for(let i=0;i<len;i++){const pos=i/hop,w0=Math.floor(pos),w1=Math.min(nWin-1,w0+1),fr=pos-w0;d[i]*=curve[w0]*(1-fr)+curve[w1]*fr;}}}
+async function mixLayers(layers,tpl){const sr=44100,dur=Math.max(...layers.map(l=>l.buffer.duration));const off=new OfflineAudioContext(2,Math.ceil(dur*sr),sr);const bus=off.createGain();const counters={lead:0,double:0,backup:0,adlib:0};for(const layer of layers){const ri=counters[layer.role]++,def=layerDefaults(layer.role,ri),pan=layer.pan??def.pan,gain=layer.gain??def.gain;const src=off.createBufferSource();src.buffer=layer.buffer;const a=analyzeBuffer(layer.buffer);let chain=tpl.voice;if(layer.role==='adlib'){chain={...tpl.voice,hpf:Math.min(200,tpl.voice.hpf*1.6),eq:tpl.voice.eq.map(b=>b.type==='highshelf'?{...b,gainDb:b.gainDb-2.5}:b),reverb:{...tpl.voice.reverb,mix:Math.min(.5,tpl.voice.reverb.mix*1.3)}};}else if(layer.role==='backup'){chain={...tpl.voice,hpf:Math.min(200,tpl.voice.hpf*1.4),eq:tpl.voice.eq.map(b=>b.type==='highshelf'?{...b,gainDb:b.gainDb-2}:b),presenceDb:tpl.voice.presenceDb*.6,saturation:tpl.voice.saturation*.6,reverb:{...tpl.voice.reverb,mix:Math.min(.5,tpl.voice.reverb.mix*1.25)},comp:{...tpl.voice.comp,thresholdDb:tpl.voice.comp.thresholdDb-2}};}else if(layer.role==='double'){chain={...tpl.voice,presenceDb:tpl.voice.presenceDb*.7};}
+let out=buildVoiceChain(off,src,chain,a);const g=off.createGain();g.gain.value=gain;out.connect(g);const p=off.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));g.connect(p);p.connect(bus);src.start();}
+finishMaster(off,bus,tpl);const r=await off.startRendering();normalizeTo(r,tpl.master.ceilingDb);return r;}
+async function mixStems(stems,tpl){const sr=44100,dur=Math.max(...stems.map(s=>s.buffer.duration));const off=new OfflineAudioContext(2,Math.ceil(dur*sr),sr);const bus=off.createGain();const vocal=stems.find(s=>s.role==='voice');const duckAmount=Math.min(.65,1-fromDb(-4*NEUTRAL_LEVELS.punch));for(const stem of stems){let buffer=stem.buffer;if(vocal&&stem.role!=='voice'&&duckAmount>.01){const copy=new AudioBuffer({length:stem.buffer.length,numberOfChannels:stem.buffer.numberOfChannels,sampleRate:stem.buffer.sampleRate});for(let c=0;c<copy.numberOfChannels;c++)copy.getChannelData(c).set(stem.buffer.getChannelData(c));sidechainDuck(copy,vocal.buffer,duckAmount);buffer=copy;}const src=off.createBufferSource();src.buffer=buffer;const a=analyzeBuffer(buffer);let node=stem.role==='voice'?buildVoiceChain(off,src,tpl.voice,a):buildBusChain(off,src,stem.role==='bass'?tpl.bass:tpl.beat,a);node.connect(bus);src.start();}
+finishMaster(off,bus,tpl);const r=await off.startRendering();normalizeTo(r,tpl.master.ceilingDb);return r;}
+
+/* ===== ported from Sprouts lib/audio/engine.ts (live capture) ===== */
+const engine={ctx:null,stream:null,source:null,chainIn:null,monitorGain:null,analyser:null,recorder:null,startedAt:0,takeChunks:null,wakeLock:null,backingSource:null,backingGain:null,backingRef:null,
+async ensureCtx(){if(!this.ctx)this.ctx=new(window.AudioContext||window.webkitAudioContext)();if(this.ctx.state==='suspended'){try{await this.ctx.resume();}catch(e){}}return this.ctx;},
+buildLiveChain(ctx,tpl){const v=tpl.voice;const hpf=ctx.createBiquadFilter();hpf.type='highpass';hpf.frequency.value=v.hpf;let n=hpf;for(const b of v.eq.slice(0,3)){const f=ctx.createBiquadFilter();f.type=b.type;f.frequency.value=b.freq;f.gain.value=b.gainDb;f.Q.value=b.q;n.connect(f);n=f;}const comp=ctx.createDynamicsCompressor();comp.threshold.value=v.comp.thresholdDb+6;comp.ratio.value=Math.max(1.5,v.comp.ratio*.5);comp.attack.value=v.comp.attack;comp.release.value=v.comp.release;n.connect(comp);return{head:hpf,tail:comp};},
+attachChain(ctx,tpl,monitor){const{head,tail}=this.buildLiveChain(ctx,tpl);this.analyser=ctx.createAnalyser();tail.connect(this.analyser);this.monitorGain=ctx.createGain();this.monitorGain.gain.value=monitor?1:0;this.analyser.connect(this.monitorGain);this.monitorGain.connect(ctx.destination);this.chainIn=ctx.createGain();this.source.connect(this.chainIn);this.chainIn.connect(head);},
+async startMic(tpl,monitor){const ctx=await this.ensureCtx();this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:false,channelCount:1}});this.source=ctx.createMediaStreamSource(this.stream);this.attachChain(ctx,tpl,monitor);},
+setMonitor(on){if(this.ctx&&this.monitorGain)this.monitorGain.gain.setTargetAtTime(on?1:0,this.ctx.currentTime,.03);},
+async applyTemplate(tpl,monitor){if(!this.stream||!this.source)return;this.teardownChain();const ctx=await this.ensureCtx();this.attachChain(ctx,tpl,monitor);},
+teardownChain(){[this.chainIn,this.analyser,this.monitorGain,this.source].forEach(n=>{try{n&&n.disconnect();}catch(e){}});},
+startRecording(){if(!this.stream)throw new Error('mic not started');if(this.recorder&&this.recorder.state==='recording')return false;const cands=['audio/webm;codecs=opus','audio/mp4','audio/webm',''];const mt=cands.find(c=>c===''||MediaRecorder.isTypeSupported(c))??'';this.recorder=mt?new MediaRecorder(this.stream,{mimeType:mt}):new MediaRecorder(this.stream);this.takeChunks=[];const chunks=this.takeChunks;this.recorder.ondataavailable=e=>{if(e.data.size>0&&this.takeChunks===chunks)chunks.push(e.data);};this.recorder.start(250);this.startedAt=performance.now();try{const nav=navigator;if(nav.wakeLock)nav.wakeLock.request('screen').then(w=>this.wakeLock=w).catch(()=>{});}catch(e){}return true;},
+stopRecording(){const dur=(performance.now()-this.startedAt)/1000,rec=this.recorder;return new Promise((res,rej)=>{if(!rec||rec.state!=='recording')return rej(new Error('not recording'));rec.onstop=()=>{const chunks=this.takeChunks??[];this.takeChunks=null;const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});if(this.recorder===rec)this.recorder=null;res({blob,duration:dur});};rec.onerror=()=>rej(new Error('recorder error'));rec.stop();if(this.wakeLock){this.wakeLock.release().catch(()=>{});this.wakeLock=null;}});},
+startBacking(buffer,vol){if(!this.ctx||!this.monitorGain)return;this.stopBacking();const src=this.ctx.createBufferSource();src.buffer=buffer;const g=this.ctx.createGain();g.gain.value=vol;src.connect(g);g.connect(this.monitorGain);src.start();this.backingSource=src;this.backingGain=g;},
+startBackingSpeaker(buffer,vol){if(!this.ctx)return;this.stopBacking();const src=this.ctx.createBufferSource();src.buffer=buffer;const g=this.ctx.createGain();g.gain.value=vol;src.connect(g);g.connect(this.ctx.destination);src.start();this.backingSource=src;this.backingGain=g;this.backingRef=buffer;},
+stopBacking(){if(this.backingSource){try{this.backingSource.stop();}catch(e){}try{this.backingSource.disconnect();}catch(e){}this.backingSource=null;}if(this.backingGain){try{this.backingGain.disconnect();}catch(e){}this.backingGain=null;}},
+clearBackingRef(){this.backingRef=null;}};
+
+/* ===== booth UI ===== */
+const $=id=>document.getElementById(id);
+const statusEl=$('status'),tplEl=$('tpls'),lanesEl=$('lanes');
+let tplId=TEMPLATES[0].id,monitor=true,layers=[],beat=null,phase='idle',nextRolePref='adlib',timerInt=null,songBlob=null,mixUrl=null;
+
+for(const t of TEMPLATES){const b=document.createElement('button');b.className='tpl'+(t.id===tplId?' sel':'');b.innerHTML=t.name+'<small>'+t.short+'</small>';b.onclick=()=>{tplId=t.id;document.querySelectorAll('.tpl').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');if(engine.analyser&&phase==='idle')engine.applyTemplate(getTemplate(tplId),monitor).catch(()=>{});if(layers.length)rerender();};tplEl.appendChild(b);}
+
+$('beatDrop').onclick=()=>$('beatFile').click();
+$('beatFile').onchange=e=>{if(e.target.files)addBeat(e.target.files);e.target.value='';};
+async function addBeat(files){
+  const audio=[...files].filter(f=>f.type.startsWith('audio/')||/\.(wav|mp3|m4a|aac|ogg|opus|flac|webm)$/i.test(f.name));
+  if(!audio.length){statusEl.textContent='No audio in that selection.';return;}
+  if(audio.length>8){statusEl.textContent='Max 8 stems at a time.';return;}
+  statusEl.textContent='Decoding beat…';
+  try{
+    const stems=[];
+    for(const f of audio){const buffer=await decodeBlob(f);if(buffer.duration>600){statusEl.textContent=f.name+' is over 10 minutes.';return;}stems.push({id:crypto.randomUUID(),name:f.name,buffer,role:guessRole(f.name)==='bass'?'bass':'beat'});}
+    const sr=44100,dur=Math.max(...stems.map(s=>s.buffer.duration));
+    const off=new OfflineAudioContext(2,Math.ceil(dur*sr),sr),trim=off.createGain();trim.gain.value=1/Math.sqrt(stems.length);trim.connect(off.destination);
+    for(const s of stems){const src=off.createBufferSource();src.buffer=s.buffer;src.connect(trim);src.start();}
+    const monitorBuffer=await off.startRendering();
+    beat={name:stems.length===1?stems[0].name:stems.length+' backing stems',buffer:monitorBuffer,stems};
+    $('beatDrop').style.display='none';const bc=$('beatCard');bc.style.display='flex';$('beatName').textContent=beat.name+' · '+fmtDur(beat.buffer.duration);
+    songBlob=null;statusEl.textContent='';if(layers.length)rerender();
+  }catch(e){statusEl.textContent='Could not decode that audio.';}
+}
+$('beatPlay').onclick=async()=>{if(!beat)return;try{const url=URL.createObjectURL(audioBufferToWav(beat.buffer));const a=new Audio(url);a.play();$('beatPlay').textContent='▶';}catch(e){}};
+$('beatRemove').onclick=()=>{beat=null;songBlob=null;$('beatDrop').style.display='block';$('beatCard').style.display='none';$('master').style.display='none';};
+
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{monitor=b.dataset.m==='hp';document.querySelectorAll('#mode button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');engine.setMonitor(monitor);$('hint').textContent=monitor?'Use wired earbuds if you can — Bluetooth delays your voice. The beat + your layers play in your ears while you record.':'The beat plays quietly from the speaker so you stay in time — the bleed gets subtracted from your take automatically.';});
+
+$('roleAdlib').onclick=()=>{nextRolePref='adlib';};
+$('roleBackup').onclick=()=>{nextRolePref='backup';};
+
+const recBtn=$('rec');
+recBtn.onclick=()=>{if(phase==='recording')stopRec();else if(phase==='idle'||phase==='done')startRec();};
+async function startRec(){
+  stopMix();statusEl.textContent='';$('beatPlay').textContent='▶';
+  try{
+    const tpl=getTemplate(tplId);
+    if(!engine.analyser)await engine.startMic(tpl,monitor);else await engine.applyTemplate(tpl,monitor);
+    engine.setMonitor(monitor);
+    if(!engine.startRecording())return;
+    const active=layers.filter(l=>!l.muted);
+    let backingBuf=null;
+    if(beat&&active.some(l=>l.mixBlob)){const stack=await decodeBlob(active[0].mixBlob);backingBuf=await monitorMix(beat.buffer,stack);}
+    else if(beat)backingBuf=beat.buffer;
+    else if(active.length&&active[0].mixBlob)backingBuf=await decodeBlob(active[0].mixBlob);
+    if(backingBuf){try{if(monitor)engine.startBacking(backingBuf,.9);else engine.startBackingSpeaker(backingBuf,.25);}catch(e){}}
+    let t=0;$('timer').textContent='0:00';timerInt=setInterval(()=>{t+=.1;$('timer').textContent=fmtDur(t);},100);
+    phase='recording';recBtn.classList.add('on');
+  }catch(e){statusEl.textContent=e&&e.name==='NotAllowedError'?'Mic access denied — allow the microphone in browser settings.':'Could not start the microphone on this device.';}
+}
+async function stopRec(){
+  clearInterval(timerInt);const speakerRef=engine.backingRef;engine.stopBacking();recBtn.classList.remove('on');
+  try{
+    let{blob,duration}=await engine.stopRecording();
+    if(duration<.4||blob.size<1000){engine.clearBackingRef();phase='idle';statusEl.textContent='Too short — hold it a little longer.';return;}
+    if(speakerRef){try{const dec=await decodeBlob(blob);const clean=cancelBleed(dec,speakerRef);blob=audioBufferToWav(clean);}catch(e){}}
+    engine.clearBackingRef();
+    const role=layers.length===0?'lead':nextRolePref;
+    layers.push({id:crypto.randomUUID(),role,blob,duration,pan:null,gain:null,muted:false,mixBlob:null});
+    if(role==='lead'){
+      phase='mixing';statusEl.textContent='Making doubles…';
+      try{const dec=await decodeBlob(blob);
+        for(const def of[{cents:-7,delayMs:14,pan:-.75},{cents:7,delayMs:23,pan:.75}]){
+          const clone=makeDouble(dec,def);
+          layers.push({id:crypto.randomUUID(),role:'double',blob:audioBufferToWav(clone),duration:clone.duration,pan:def.pan,gain:.7,muted:false,mixBlob:null});
+        }
+      }catch(e){console.error('doubles failed',e);}
+    }
+    phase='mixing';renderLanes();await rerender();
+    phase='done';statusEl.textContent=role==='lead'?'Lead + doubles stacked. Tap to add ad-libs or backups.':role==='backup'?'Backup in — sitting behind the lead.':'Ad-lib in — tucked wide behind the lead.';
+  }catch(e){phase='idle';statusEl.textContent='Recording stopped unexpectedly.';}
+}
+async function monitorMix(beatBuf,stack){const sr=44100,len=Math.max(beatBuf.length,stack.length);const out=new AudioBuffer({length:len,numberOfChannels:2,sampleRate:sr});for(let c=0;c<2;c++){const o=out.getChannelData(c),b=beatBuf.getChannelData(Math.min(c,beatBuf.numberOfChannels-1)),s=stack.getChannelData(Math.min(c,stack.numberOfChannels-1));for(let i=0;i<len;i++)o[i]=(i<b.length?b[i]:0)*.9+(i<s.length?s[i]:0)*.9;}return out;}
+
+async function rerender(){
+  statusEl.textContent='Mixing…';
+  const tpl=getTemplate(tplId);
+  try{
+    const active=layers.filter(l=>!l.muted);
+    if(active.length){
+      const decoded=await Promise.all(active.map(async l=>({buffer:await decodeBlob(l.blob),role:l.role,pan:l.pan,gain:l.gain})));
+      const stack=await mixLayers(decoded,tpl);
+      const stackBlob=audioBufferToWav(stack);
+      for(const l of layers)l.mixBlob=stackBlob;
+      if(beat){
+        const songStems=beat.stems.map(s=>({name:s.name,buffer:s.buffer,role:s.role}));
+        songStems.push({name:'vocals',buffer:stack,role:'voice'});
+        const song=await mixStems(songStems,tpl);
+        songBlob=audioBufferToWav(song);
+      } else songBlob=stackBlob;
+    } else songBlob=null;
+    updateMaster();
+  }catch(e){console.error(e);statusEl.textContent='Mix failed — your layers are safe.';}
+  statusEl.textContent=phase==='done'?'':'';
+}
+function updateMaster(){
+  const m=$('master');
+  if(!songBlob){m.style.display='none';return;}
+  m.style.display='flex';
+  if(mixUrl)URL.revokeObjectURL(mixUrl);
+  mixUrl=URL.createObjectURL(songBlob);
+  $('mixDl').href=mixUrl;
+  $('mixTitle').textContent=beat?('Your song — '+getTemplate(tplId).name):('Vocal stack — '+getTemplate(tplId).name);
+  $('mixSub').textContent=layers.filter(l=>!l.muted).length+' vocal layer(s) · sidechained · limited';
+}
+let mixAudio=null;
+function stopMix(){if(mixAudio){mixAudio.pause();mixAudio=null;}$('mixPlay').textContent='▶';}
+$('mixPlay').onclick=async()=>{
+  if(mixAudio){stopMix();return;}
+  if(!songBlob){statusEl.textContent='Nothing mixed yet — record a layer first.';return;}
+  try{mixAudio=new Audio(mixUrl);mixAudio.play();$('mixPlay').textContent='⏸';mixAudio.onended=()=>{$('mixPlay').textContent='▶';mixAudio=null;};}catch(e){statusEl.textContent='This device can\'t decode the mix.';}
+};
+$('mixDl').onclick=()=>{if(!songBlob)return;$('mixDl').download='produce-'+(beat?'song':'stack')+'-'+tplId+'.wav';};
+
+function renderLanes(){
+  lanesEl.innerHTML='';
+  $('laneCount').textContent=layers.length?('· '+layers.length):'';
+  $('nextRoleWrap').hidden=layers.length===0||phase==='recording';
+  const HINTS={lead:'Center, front',double:'Auto-made · flared L/R',backup:'Behind lead · wetter',adlib:'Wide, tucked back'};
+  layers.forEach((l,i)=>{
+    const d=document.createElement('div');d.className='lane'+(l.muted?' muted':'');
+    d.innerHTML=`<span class="role" style="color:${l.role==='lead'?'#c8f04a':l.role==='double'?'#8fb0ff':l.role==='backup'?'#e0a8ff':'#ffb066'}">${l.role.toUpperCase()}</span><span class="meta">${fmtDur(l.duration)} · ${HINTS[l.role]}</span>`;
+    const pb=document.createElement('button');pb.textContent='▶';pb.onclick=()=>playLayer(l);d.appendChild(pb);
+    const mb=document.createElement('button');mb.textContent=l.muted?'🔇':'🔊';mb.onclick=async()=>{l.muted=!l.muted;stopMix();renderLanes();phase='mixing';await rerender();phase='done';};d.appendChild(mb);
+    const xb=document.createElement('button');xb.textContent='✕';xb.onclick=async()=>{layers=layers.filter(x=>x.id!==l.id);stopMix();renderLanes();if(layers.length){phase='mixing';await rerender();phase='done';}else{songBlob=null;updateMaster();}};d.appendChild(xb);
+    lanesEl.appendChild(d);
+  });
+}
+async function playLayer(l){
+  if(l.muted){statusEl.textContent='Unmute to hear it.';return;}
+  stopMix();
+  try{const solo=await mixLayers([{buffer:await decodeBlob(l.blob),role:l.role,pan:0,gain:1}],getTemplate(tplId));
+  const a=new Audio(URL.createObjectURL(audioBufferToWav(solo)));a.play();}catch(e){statusEl.textContent='Could not play that layer.';}
+}
+window.addEventListener('pagehide',()=>{engine.stopBacking();try{engine.stream&&engine.stream.getTracks().forEach(t=>t.stop());}catch(e){}});
+</script>
+</body>
+</html>
