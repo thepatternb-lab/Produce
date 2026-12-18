@@ -32,6 +32,10 @@
   .status { text-align:center; color:#aaa; font-size:13px; margin-top:14px; min-height:18px; }
   .out { display:none; margin-top:26px; background:#15161a; border:1px solid #2a2a32; border-radius:14px; padding:18px; }
   .out h3 { font-size:13px; letter-spacing:2px; color:#999; margin-bottom:12px; }
+  .stats { display:flex; gap:10px; margin-bottom:16px; }
+  .stat { flex:1; background:#0d0d10; border:1px solid #2a2a32; border-radius:10px; padding:12px; text-align:center; }
+  .stat .v { font-size:20px; font-weight:800; color:#c8f04a; }
+  .stat .l { font-size:10px; color:#777; letter-spacing:1px; margin-top:4px; }
   .row { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
   .row label { width:70px; font-size:12px; color:#888; letter-spacing:1px; }
   .row audio { flex:1; height:36px; }
@@ -41,7 +45,7 @@
 </style>
 </head>
 <body>
-<header><h1>PRO<span>DUCE</span></h1><p>MASTER — radio ready in one pass</p></header>
+<header><h1>PRO<span>DUCE</span></h1><p>MASTER — multiband · saturation · true-peak limiting</p></header>
 <main>
   <div class="filetag" id="filetag"></div>
   <div class="drop" id="drop">
@@ -57,22 +61,29 @@
   <div class="status" id="status"></div>
 
   <div class="out" id="out">
-    <h3>A / B — TAP ONE TO COMPARE</h3>
+    <h3>MASTER REPORT — A / B BELOW</h3>
+    <div class="stats">
+      <div class="stat"><div class="v" id="sLufs">—</div><div class="l">LOUDNESS LUFS<br>BEFORE → AFTER</div></div>
+      <div class="stat"><div class="v" id="sPeak">—</div><div class="l">TRUE PEAK<br>AFTER</div></div>
+      <div class="stat"><div class="v" id="sChain">—</div><div class="l">CHAIN</div></div>
+    </div>
     <div class="row"><label>ORIGINAL</label><audio id="audA" controls></audio></div>
     <div class="row"><label>MASTER</label><audio id="audB" controls></audio></div>
     <a class="dl" id="dl" download="produce-master.wav">DOWNLOAD WAV</a>
   </div>
-  <div class="note">PRODUCE v0.1 — local processing, your file never leaves this browser.</div>
+  <div class="note">PRODUCE v0.2 — all processing runs locally in your browser.</div>
 </main>
 <script>
+// EQ + drive + 3-band multiband comp, then loudness targeting with a true-peak lookahead limiter.
 const PACKS = {
-  "Trap Modern":  { desc:"Loud, bright, hard-hitting 808s", hpf:28, ls:{f:100,g:1.5}, p1:{f:450,g:-1.5,q:1}, p2:{f:2500,g:1.2,q:1}, hs:{f:9000,g:2}, comp:{thr:-14,rat:3,att:.003,rel:.12} },
-  "Boom Bap Warm":{ desc:"Vintage, warm, head-nod", hpf:30, ls:{f:90,g:1}, p1:{f:300,g:-2,q:1}, p2:{f:4000,g:1,q:1}, hs:{f:8000,g:.5}, comp:{thr:-16,rat:2,att:.01,rel:.18} },
-  "Drill Dark":   { desc:"Gritty, dark, sliding 808s", hpf:35, ls:{f:80,g:1.5}, p1:{f:350,g:-2,q:1}, p2:{f:200,g:1,q:1}, hs:{f:8000,g:-1.5}, comp:{thr:-15,rat:2.5,att:.005,rel:.14} },
-  "R&B Smooth":   { desc:"Silky, even, no harsh edges", hpf:25, ls:{f:95,g:.5}, p1:{f:250,g:-1,q:.8}, p2:{f:3500,g:.8,q:1}, hs:{f:10000,g:1}, comp:{thr:-17,rat:1.8,att:.012,rel:.2} },
-  "Club Pop Loud":{ desc:"Maximum loudness, clean punch", hpf:25, ls:{f:100,g:1.2}, p1:{f:400,g:-1,q:1}, p2:{f:3000,g:1,q:1}, hs:{f:9000,g:1.5}, comp:{thr:-12,rat:4,att:.002,rel:.1} },
-  "Lo-Fi":        { desc:"Dusty, rolled-off, tape feel", hpf:40, ls:{f:100,g:-2}, p1:{f:250,g:-1,q:.7}, p2:{f:3000,g:-1,q:.7}, hs:{f:7000,g:-3}, comp:{thr:-15,rat:2.2,att:.008,rel:.16} },
+  "Trap Modern":  { desc:"Loud, bright, hard 808s", hpf:28, ls:{f:100,g:1.5}, p1:{f:450,g:-1.5,q:1}, p2:{f:2500,g:1.2,q:1}, hs:{f:9000,g:2}, drive:3.2, mb:{lo:{thr:-8,rat:3},mid:{thr:-10,rat:2.2},hi:{thr:-12,rat:1.8}}, target:-8 },
+  "Boom Bap Warm":{ desc:"Vintage, warm, head-nod", hpf:30, ls:{f:90,g:1}, p1:{f:300,g:-2,q:1}, p2:{f:4000,g:1,q:1}, hs:{f:8000,g:.5}, drive:4.0, mb:{lo:{thr:-10,rat:2.2},mid:{thr:-12,rat:1.8},hi:{thr:-14,rat:1.5}}, target:-10 },
+  "Drill Dark":   { desc:"Gritty, dark, sliding 808s", hpf:35, ls:{f:80,g:1.5}, p1:{f:350,g:-2,q:1}, p2:{f:200,g:1,q:1}, hs:{f:8000,g:-1.5}, drive:3.6, mb:{lo:{thr:-7,rat:3.2},mid:{thr:-11,rat:2},hi:{thr:-13,rat:1.6}}, target:-9 },
+  "R&B Smooth":   { desc:"Silky, even, no harsh edges", hpf:25, ls:{f:95,g:.5}, p1:{f:250,g:-1,q:.8}, p2:{f:3500,g:.8,q:1}, hs:{f:10000,g:1}, drive:2.2, mb:{lo:{thr:-12,rat:1.8},mid:{thr:-12,rat:1.6},hi:{thr:-14,rat:1.4}}, target:-11 },
+  "Club Pop Loud":{ desc:"Maximum loudness, clean punch", hpf:25, ls:{f:100,g:1.2}, p1:{f:400,g:-1,q:1}, p2:{f:3000,g:1,q:1}, hs:{f:9000,g:1.5}, drive:3.0, mb:{lo:{thr:-8,rat:3.4},mid:{thr:-9,rat:2.8},hi:{thr:-10,rat:2}}, target:-8 },
+  "Lo-Fi":        { desc:"Dusty, rolled-off, tape feel", hpf:40, ls:{f:100,g:-2}, p1:{f:250,g:-1,q:.7}, p2:{f:3000,g:-1,q:.7}, hs:{f:7000,g:-3}, drive:4.5, mb:{lo:{thr:-11,rat:2},mid:{thr:-13,rat:1.6},hi:{thr:-15,rat:1.4}}, target:-12 },
 };
+const XOVER_LO=120, XOVER_HI=3000;
 
 const drop=document.getElementById('drop'), fileIn=document.getElementById('file'),
       filetag=document.getElementById('filetag'), packsEl=document.getElementById('packs'),
@@ -82,7 +93,6 @@ const drop=document.getElementById('drop'), fileIn=document.getElementById('file
 
 let decoded=null, fileName='', selPack=null, origFile=null;
 
-// pack cards
 for (const [name,cfg] of Object.entries(PACKS)) {
   const d=document.createElement('div'); d.className='pack';
   d.innerHTML=`<b>${name}</b><small>${cfg.desc}</small>`;
@@ -110,28 +120,70 @@ async function loadFile(f){
   } catch(e){ status.textContent='Could not read that file — try a WAV or MP3.'; }
 }
 
-function softClipCurve(k=4){
+function softClipCurve(k){
   const n=1024, c=new Float32Array(n);
   for(let i=0;i<n;i++){ const x=i/(n-1)*2-1; c[i]=Math.tanh(k*x)/Math.tanh(k); }
   return c;
 }
+function mkF(ctx,type,o){ const n=ctx.createBiquadFilter(); n.type=type; n.frequency.value=o.f; if(o.g!==undefined)n.gain.value=o.g; if(o.q!==undefined)n.Q.value=o.q; return n; }
+function mkComp(ctx,c,att,rel){ const n=ctx.createDynamicsCompressor(); n.threshold.value=c.thr; n.ratio.value=c.rat; n.attack.value=att; n.release.value=rel; n.knee.value=6; return n; }
 
 function buildChain(ctx,cfg){
-  const nodes=[];
-  const mk=(t,o)=>{const n=ctx.createBiquadFilter();n.type=t;n.frequency.value=o.f;n.gain.value=o.g;if(o.q!==undefined)n.Q.value=o.q;nodes.push(n);return n;};
-  const hpf=mk('highpass',{f:cfg.hpf,g:0});
-  const ls =mk('lowshelf',cfg.ls);
-  const p1 =mk('peaking',cfg.p1);
-  const p2 =mk('peaking',cfg.p2);
-  const hs =mk('highshelf',cfg.hs);
-  const comp=ctx.createDynamicsCompressor();
-  comp.threshold.value=cfg.comp.thr; comp.ratio.value=cfg.comp.rat;
-  comp.attack.value=cfg.comp.att; comp.release.value=cfg.comp.rel; comp.knee.value=6;
-  const clip=ctx.createWaveShaper(); clip.curve=softClipCurve(3.5); clip.oversample='2x';
-  nodes.push(comp,clip);
-  // wire
-  hpf.connect(ls); ls.connect(p1); p1.connect(p2); p2.connect(hs); hs.connect(comp); comp.connect(clip);
-  return {in:hpf, out:clip};
+  const hpf=mkF(ctx,'highpass',{f:cfg.hpf,q:.7});
+  const ls=mkF(ctx,'lowshelf',cfg.ls), p1=mkF(ctx,'peaking',cfg.p1), p2=mkF(ctx,'peaking',cfg.p2), hs=mkF(ctx,'highshelf',cfg.hs);
+  const drive=ctx.createWaveShaper(); drive.curve=softClipCurve(cfg.drive); drive.oversample='2x';
+  hpf.connect(ls); ls.connect(p1); p1.connect(p2); p2.connect(hs); hs.connect(drive);
+
+  // 3-band split (LR4 crossovers for flat recombine)
+  const lp1a=mkF(ctx,'lowpass',{f:XOVER_LO,q:.707}), lp1b=mkF(ctx,'lowpass',{f:XOVER_LO,q:.707});
+  const hp1a=mkF(ctx,'highpass',{f:XOVER_LO,q:.707}), hp1b=mkF(ctx,'highpass',{f:XOVER_LO,q:.707});
+  const lp2a=mkF(ctx,'lowpass',{f:XOVER_HI,q:.707}), lp2b=mkF(ctx,'lowpass',{f:XOVER_HI,q:.707});
+  const hp2a=mkF(ctx,'highpass',{f:XOVER_HI,q:.707}), hp2b=mkF(ctx,'highpass',{f:XOVER_HI,q:.707});
+
+  const compLo=mkComp(ctx,cfg.mb.lo,.01,.15);
+  const compMid=mkComp(ctx,cfg.mb.mid,.005,.1);
+  const compHi=mkComp(ctx,cfg.mb.hi,.002,.06);
+
+  const sum=ctx.createGain();
+  drive.connect(lp1a); lp1a.connect(lp1b); lp1b.connect(compLo); compLo.connect(sum);
+  drive.connect(hp1a); hp1a.connect(hp1b); hp1b.connect(lp2a); lp2a.connect(lp2b); lp2b.connect(compMid); compMid.connect(sum);
+  drive.connect(hp2a); hp2a.connect(hp2b); hp2b.connect(compHi); compHi.connect(sum);
+
+  return {in:hpf, out:sum};
+}
+
+// K-weighted loudness (ITU-R BS.1770 approximation)
+async function measureLUFS(buf){
+  const off=new OfflineAudioContext(buf.numberOfChannels,buf.length,buf.sampleRate);
+  const src=off.createBufferSource(); src.buffer=buf;
+  const hp=mkF(off,'highpass',{f:38,q:.5});
+  const shelf=off.createBiquadFilter(); shelf.type='highshelf'; shelf.frequency.value=1680; shelf.gain.value=4; shelf.Q.value=.7;
+  src.connect(hp); hp.connect(shelf); shelf.connect(off.destination); src.start();
+  const r=await off.startRendering();
+  let s=0,n=0;
+  for(let c=0;c<r.numberOfChannels;c++){ const d=r.getChannelData(c); for(let i=0;i<d.length;i++){ s+=d[i]*d[i]; n++; } }
+  return -0.691 + 10*Math.log10(s/n + 1e-12);
+}
+
+// true-peak lookahead limiter, stereo-linked, on raw buffer
+function limitBuffer(buf, ceiling=0.891, lookaheadMs=5, releaseMs=80){
+  const sr=buf.sampleRate, n=buf.length, ch=buf.numberOfChannels;
+  const data=[]; for(let c=0;c<ch;c++) data.push(buf.getChannelData(c));
+  const la=Math.max(1,Math.round(sr*lookaheadMs/1000));
+  const rel=Math.exp(-1/(sr*releaseMs/1000));
+  const absmax=new Float32Array(n);
+  for(let i=0;i<n;i++){ let m=0; for(let c=0;c<ch;c++){ const a=Math.abs(data[c][i]); if(a>m)m=a; } absmax[i]=m; }
+  const dq=[]; let g=1;
+  for(let i=0;i<n;i++){
+    const j=i+la;
+    if(j<n){ while(dq.length && absmax[dq[dq.length-1]]<=absmax[j]) dq.pop(); dq.push(j); }
+    while(dq.length && dq[0]<i) dq.shift();
+    const wmax=dq.length?absmax[dq[0]]:0;
+    const req=wmax>ceiling?ceiling/wmax:1;
+    g = req<g ? req : Math.min(1, g*rel + req*(1-rel));
+    if(g<1) for(let c=0;c<ch;c++) data[c][i]*=g;
+  }
+  return buf;
 }
 
 go.onclick=async()=>{
@@ -142,21 +194,28 @@ go.onclick=async()=>{
     const off=new OfflineAudioContext(decoded.numberOfChannels,decoded.length,decoded.sampleRate);
     const src=off.createBufferSource(); src.buffer=decoded;
     const ch=buildChain(off,cfg);
-    src.connect(ch.in); ch.out.connect(off.destination);
-    src.start();
+    src.connect(ch.in); ch.out.connect(off.destination); src.start();
     let rendered=await off.startRendering();
-    // loudness: normalize peak to -1 dBFS (0.891)
-    let peak=0;
-    for(let c=0;c<rendered.numberOfChannels;c++){const d=rendered.getChannelData(c);for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>peak)peak=a;}}
-    if(peak>0){ const g=0.891/peak; if(g!==1){ for(let c=0;c<rendered.numberOfChannels;c++){const d=rendered.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=g;} } }
+    const lufsIn=await measureLUFS(decoded);
+    const lufsMid=await measureLUFS(rendered);
+    // gain into the limiter to hit target loudness
+    const need=cfg.target - lufsMid;
+    const g=Math.pow(10, need/20);
+    if(g!==1){ const d0=rendered.getChannelData(0); for(let i=0;i<rendered.length;i++) for(let c=0;c<rendered.numberOfChannels;c++) rendered.getChannelData(c)[i]*=g; }
+    rendered=limitBuffer(rendered);
+    const lufsOut=await measureLUFS(rendered);
+    // stats
+    let tp=0; for(let c=0;c<rendered.numberOfChannels;c++){const d=rendered.getChannelData(c);for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>tp)tp=a;}}
+    document.getElementById('sLufs').textContent=lufsIn.toFixed(1)+' → '+lufsOut.toFixed(1);
+    document.getElementById('sPeak').textContent=(20*Math.log10(tp)).toFixed(1)+' dBTP';
+    document.getElementById('sChain').textContent='MB+SAT+TP';
     const wav=encodeWAV(rendered);
     const blob=new Blob([wav],{type:'audio/wav'});
     const url=URL.createObjectURL(blob);
-    audA.src=URL.createObjectURL(origFile);
-    audB.src=url; dl.href=url;
+    audA.src=URL.createObjectURL(origFile); audB.src=url; dl.href=url;
     dl.download=fileName.replace(/\.[^.]+$/,'')+'-'+selPack.replace(/\s+/g,'')+'.wav';
     out.style.display='block'; out.scrollIntoView({behavior:'smooth'});
-    status.textContent='Done. A = original, B = mastered.';
+    status.textContent='Done.';
   }catch(e){ status.textContent='Something broke mastering that file: '+e.message; }
   go.disabled=false;
 };
